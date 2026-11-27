@@ -12,7 +12,17 @@ read -rp "myQNX user (email): " user
 read -rsp "myQNX password: " password
 echo
 read -rp "License key (empty to fetch the keys registered to your account): " key
-auth=(-myqnx.user "$user" -myqnx.password "$password")
+
+# the Software Center logs its arguments, and there is no option to turn that off
+clean_logs() {
+    rm -f "$HOME"/.qnx/swupdate/*.log "$HOME"/.qnx/swupdate/.metadata/.*log "$qsc"/configuration/*.log
+}
+# an options file keeps the credentials out of the process list
+auth_file=$(mktemp)
+trap 'rm -f "$auth_file"; clean_logs' EXIT
+clean_logs
+printf '%s\n' -myqnx.user "$user" -myqnx.password "$password" >"$auth_file"
+auth=("@$auth_file")
 
 if [ -n "$key" ]; then
     "$clt" "${auth[@]}" -activateLicenseKey "$key"

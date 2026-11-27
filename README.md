@@ -23,7 +23,9 @@ To keep `qnx.sh` available in new shells, add the repository directory to `PATH`
 
 `setup` is interactive: accept the license (`q` leaves the pager, then `y`), enter your myQNX email and password,
 and enter a license key or leave it empty to fetch the keys registered to your account.
-The password is visible in the container's process list while setup runs.
+Credentials are passed to the Software Center in a temporary options file. Its logs can still record them or the
+license key, so `setup` deletes the logs when it starts and when it exits. Copy any error you need from the terminal.
+Running `qnxsoftwarecenter_clt` yourself does not clean up its logs.
 
 ## Build
 
