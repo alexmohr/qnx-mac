@@ -1,6 +1,6 @@
 ---
 name: qnx-build
-description: Build, compile or cross-compile C/C++ projects for QNX 8.0 on macOS using the qnx-mac container wrapper. Use for qcc, q++, QNX SDP, QNX Neutrino or aarch64/x86_64 QNX targets.
+description: Build, compile or cross-compile C/C++ and Rust projects for QNX 8.0 on macOS using the qnx-mac container wrapper. Use for qcc, q++, cargo, Ferrocene, QNX SDP, QNX Neutrino or aarch64/x86_64 QNX targets.
 ---
 
 # QNX build
@@ -13,13 +13,14 @@ checkout, and ask the user where that is if you do not know.
 ## Check the environment
 
 ```sh
-qnx.sh run bash -c 'command -v qcc; echo "$QNX_HOST $QNX_TARGET"'
+qnx.sh run bash -c 'command -v qcc cargo; echo "$QNX_HOST $QNX_TARGET"'
 ```
 
 | Result | Action |
 | --- | --- |
 | Docker daemon unreachable | Ask the user to start Docker Desktop |
 | Image `qnx800` not found | Run `qnx.sh build` |
+| No `cargo` | The image is outdated. Run `qnx.sh build` |
 | No `qcc`, empty variables | The SDP is not installed. Ask the user to run `qnx.sh setup` |
 
 Never run `setup` yourself: it needs license acceptance and myQNX credentials.
@@ -66,8 +67,34 @@ set(CMAKE_CXX_COMPILER q++)
 set(CMAKE_CXX_COMPILER_TARGET gcc_ntoaarch64le)
 ```
 
+## Rust
+
+The image has the Eclipse S-CORE Ferrocene toolchain (`rustc 1.94.0-nightly`) with `cargo`, `clippy` and `rustfmt`.
+Linking needs the installed SDP.
+
+| Target | `--target` |
+| --- | --- |
+| aarch64 | `aarch64-unknown-nto-qnx800` |
+| x86_64 | `x86_64-pc-nto-qnx800` |
+
+```sh
+qnx.sh run cargo build --target aarch64-unknown-nto-qnx800
+qnx.sh run cargo clippy --target aarch64-unknown-nto-qnx800 --all-targets
+qnx.sh run cargo fmt --check
+qnx.sh run cargo test --target aarch64-unknown-nto-qnx800 --no-run
+```
+
+- Always pass `--target`, unless `.cargo/config.toml` sets `build.target`. Without either, Cargo builds for Linux.
+- Do not run `cargo run` or plain `cargo test` for a QNX target: the binaries cannot run in the container.
+- There is no `rustup`, so `rust-toolchain.toml` is ignored and `cargo +<version>` does not work. Tell the user if the
+  project needs a specific Rust version.
+- Bazel is not installed.
+- If `libc` fails with `Unsupported arch`, its version is too new (0.2.187 to at least 0.2.191). The fix is
+  `qnx.sh run cargo update -p libc --precise 0.2.186`. It changes `Cargo.lock`, so tell the user.
+
 ## Output
 
-- Use a separate build directory such as `build-qnx` so QNX and native objects do not mix.
+- For C and C++, use a separate build directory such as `build-qnx` so QNX and native objects do not mix.
+- Cargo writes to `target/<target>/debug/` or `target/<target>/release/`.
 - Check a binary with `qnx.sh run file <binary>`. It cannot run in the container or on the Mac.
 - To deploy, copy it to a QNX target with `scp`, only when the user asks.

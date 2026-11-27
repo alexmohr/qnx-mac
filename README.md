@@ -1,6 +1,6 @@
 # QNX SDP 8.0 on macOS
 
-Builds QNX projects in an x86_64 Linux container, based on
+Builds C, C++ and Rust QNX projects in an x86_64 Linux container, based on
 [How to Use macOS to Develop for QNX](https://qnx.software/en/blog/2026/how-to-use-macos-to-develop-for-qnx).
 
 ## Prerequisites
@@ -64,7 +64,7 @@ qnx.sh run qcc -Vgcc_ntoaarch64le -o hello hello.c
 
 | Command | Purpose |
 | --- | --- |
-| `qnx.sh build` | Build the `qnx800` image |
+| `qnx.sh build` | Build the `qnx800` image (the first build downloads about 600 MB of Rust toolchain) |
 | `qnx.sh setup` | Install the Software Center and the SDP |
 | `qnx.sh shell` | Open a shell in the current directory |
 | `qnx.sh run <command>` | Run a command with the SDP environment loaded |
@@ -75,10 +75,59 @@ If the build needs files above the current directory, set `QNX_WORKSPACE` to the
 QNX_WORKSPACE=/path/to/repo qnx.sh run make
 ```
 
+## Rust
+
+The image contains the [Eclipse S-CORE](https://github.com/eclipse-score/toolchains_rust) build of Ferrocene 1.3.1
+(release of [ferrocene_toolchain_builder](https://github.com/eclipse-score/ferrocene_toolchain_builder)) with `rustc`,
+`cargo`, `clippy` and `rustfmt`. It reports `rustc 1.94.0-nightly`.
+
+Run `qnx.sh build` and `qnx.sh setup` first, because linking uses `qcc` from the SDP. Then, in a Cargo project:
+
+```sh
+qnx.sh run cargo build --target aarch64-unknown-nto-qnx800
+```
+
+| Target | `--target` |
+| --- | --- |
+| aarch64 | `aarch64-unknown-nto-qnx800` |
+| x86_64 | `x86_64-pc-nto-qnx800` |
+
+Binaries are written to `target/<target>/debug/`, or `target/<target>/release/` with `--release`. To omit `--target`,
+add this to the project's `.cargo/config.toml`:
+
+```toml
+[build]
+target = "aarch64-unknown-nto-qnx800"
+```
+
+| Task | Command |
+| --- | --- |
+| Lint | `qnx.sh run cargo clippy --target <target> --all-targets` |
+| Check formatting | `qnx.sh run cargo fmt --check` |
+| Compile tests | `qnx.sh run cargo test --target <target> --no-run` |
+
+QNX binaries cannot run in the container, so plain `cargo test` and `cargo run` fail for a QNX target. `cargo test
+--no-run` prints the path of each test binary to copy to a QNX system.
+
+There is no `rustup`: a project's `rust-toolchain.toml` is ignored and `cargo +<version>` does not work. Bazel is not
+included.
+
+### `libc` fails with `Unsupported arch`
+
+Releases of the `libc` crate from 0.2.187 up to at least 0.2.191 do not compile for these targets. Pin 0.2.186, the
+version in [score-crates](https://github.com/eclipse-score/score-crates):
+
+```sh
+qnx.sh run cargo update -p libc --precise 0.2.186
+```
+
+This changes `Cargo.lock`. A later `cargo update` moves `libc` forward again.
+
 ## Storage
 
 - Projects stay where they are and are mounted at the same path in the container.
-- SDP and license: Docker volume `qnx-home`, mounted at `/home/qnx`. `docker volume rm qnx-home` deletes it.
+- SDP, license and Cargo downloads: Docker volume `qnx-home`, mounted at `/home/qnx`. `docker volume rm qnx-home`
+  deletes it.
 
 After changing the `Dockerfile` or the scripts it copies, run `qnx.sh build`.
 
