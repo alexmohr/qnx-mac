@@ -11,10 +11,15 @@ Builds QNX projects in an x86_64 Linux container, based on
 
 ## Setup (once)
 
+In the root of this repository:
+
 ```sh
-./qnx.sh build
-./qnx.sh setup
+export PATH="$PWD:$PATH"
+qnx.sh build
+qnx.sh setup
 ```
+
+To keep `qnx.sh` available in new shells, add the repository directory to `PATH` in your shell profile.
 
 `setup` is interactive: accept the license (`q` leaves the pager, then `y`), enter your myQNX email and password,
 and enter a license key or leave it empty to fetch the keys registered to your account.
@@ -26,7 +31,7 @@ Run `qnx.sh` from any project directory. That directory is mounted into a tempor
 
 ```sh
 cd /path/to/your/project
-~/dev/qnx-mac/qnx.sh run qcc -Vgcc_ntoaarch64le -o hello hello.c
+qnx.sh run qcc -Vgcc_ntoaarch64le -o hello hello.c
 ```
 
 | Command | Purpose |
@@ -39,7 +44,7 @@ cd /path/to/your/project
 If the build needs files above the current directory, set `QNX_WORKSPACE` to the directory to mount:
 
 ```sh
-QNX_WORKSPACE=/path/to/repo ~/dev/qnx-mac/qnx.sh run make
+QNX_WORKSPACE=/path/to/repo qnx.sh run make
 ```
 
 ## Storage

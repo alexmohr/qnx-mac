@@ -24,5 +24,5 @@ To build a QNX project, follow `.claude/skills/qnx-build/SKILL.md`.
 
 - Shell scripts: `for f in *.sh; do bash -n "$f" || echo "FAIL $f"; done`
 - After changing the `Dockerfile` or a file it copies: `./qnx.sh build`
-- Smoke test from any scratch directory: `/path/to/qnx.sh run uname -m` prints `x86_64`
+- Smoke test from any scratch directory: `qnx.sh run uname -m` prints `x86_64`
 - Keep `README.md` and the skill in sync with `qnx.sh`.
