@@ -6,12 +6,16 @@ Builds QNX projects in an x86_64 Linux container, based on
 ## Prerequisites
 
 - Docker Desktop
-- A myQNX account with a QNX 8.0 license deployed to it (free for non-commercial use: https://www.qnx.com/getqnx)
+- A myQNX account with a QNX 8.0 license (free for non-commercial use: https://www.qnx.com/getqnx)
 - The QNX Software Center Linux installer, saved here as `qnx-setup.run`
 
 ## Setup (once)
 
-In the root of this repository:
+First, in the [myQNX License Manager](https://www.qnx.com/account/dashboard/), make sure the license is deployed to
+the account you will log in with, and note the license key. If its status is Available, click the product's Users
+field, then Deploy, and enter that account's email address. If you cannot, ask your license administrator.
+
+Then, in the root of this repository:
 
 ```sh
 export PATH="$PWD:$PATH"
@@ -21,11 +25,33 @@ qnx.sh setup
 
 To keep `qnx.sh` available in new shells, add the repository directory to `PATH` in your shell profile.
 
-`setup` is interactive: accept the license (`q` leaves the pager, then `y`), enter your myQNX email and password,
-and enter a license key or leave it empty to fetch the keys registered to your account.
+`setup` is interactive:
+
+1. Accept the license: `q` leaves the pager, then `y`.
+2. Enter your myQNX email and password.
+3. Enter the license key. `setup` activates it. If you leave it empty, `setup` fetches the keys registered to your
+   account instead, which may not give you an activated key.
+
+The key list printed before the download should show your license as `Activated`. Check the installation with:
+
+```sh
+qnx.sh run qcc -V
+```
+
 Credentials are passed to the Software Center in a temporary options file. Its logs can still record them or the
 license key, so `setup` deletes the logs when it starts and when it exits. Copy any error you need from the terminal.
 Running `qnxsoftwarecenter_clt` yourself does not clean up its logs.
+
+### Troubleshooting
+
+| Error during `setup` | What to do |
+| --- | --- |
+| `Cannot find anything in local repository, run with -mirrorBaseline first` | The image is outdated: run `qnx.sh build` |
+| `Cannot find com.qnx.qnx800` | Your account cannot download the SDP. Check the license deployment, and accept any pending terms on qnx.com |
+| `License key is not activated` | Run `qnx.sh setup` again and enter the license key |
+
+To start over, run `docker volume rm qnx-home`. This removes the SDP and the local license activation. The license
+is not deactivated on the QNX server first.
 
 ## Build
 
