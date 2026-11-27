@@ -15,10 +15,11 @@ read -rp "License key (empty to fetch the keys registered to your account): " ke
 auth=(-myqnx.user "$user" -myqnx.password "$password")
 
 if [ -n "$key" ]; then
-    "$clt" "${auth[@]}" -addLicenseKey "$key"
+    "$clt" "${auth[@]}" -activateLicenseKey "$key"
 else
     "$clt" "${auth[@]}" -syncLicenseKeys
+    "$clt" "${auth[@]}" -activateAll
 fi
 "$clt" -listLicenseKeys
-"$clt" "${auth[@]}" -installBaseline com.qnx.qnx800 -destination "$HOME/qnx800"
+"$clt" "${auth[@]}" -mirrorBaseline qnx800 -installBaseline com.qnx.qnx800 -destination "$HOME/qnx800"
 echo "SDP installed. New shells and ./qnx.sh run pick it up automatically."
