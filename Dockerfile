@@ -29,6 +29,12 @@ RUN set -eu; \
     done
 ENV PATH=/opt/ferrocene/bin:$PATH
 
+# Bazelisk picks the Bazel version from the project's .bazelversion and caches it in /home/qnx
+RUN curl -sSfL --retry 3 -o /usr/local/bin/bazel \
+        https://github.com/bazelbuild/bazelisk/releases/download/v1.31.0/bazelisk-linux-amd64 \
+    && echo "37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1  /usr/local/bin/bazel" | sha256sum -c - \
+    && chmod 755 /usr/local/bin/bazel
+
 ARG USER_NAME=dev
 ARG USER_ID=1000
 ARG GROUP_ID=1000
