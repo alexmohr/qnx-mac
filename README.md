@@ -109,8 +109,7 @@ target = "aarch64-unknown-nto-qnx800"
 QNX binaries cannot run in the container, so plain `cargo test` and `cargo run` fail for a QNX target. `cargo test
 --no-run` prints the path of each test binary to copy to a QNX system.
 
-There is no `rustup`: a project's `rust-toolchain.toml` is ignored and `cargo +<version>` does not work. Bazel is not
-included.
+There is no `rustup`: a project's `rust-toolchain.toml` is ignored and `cargo +<version>` does not work.
 
 ### `libc` fails with `Unsupported arch`
 
@@ -122,6 +121,25 @@ qnx.sh run cargo update -p libc --precise 0.2.186
 ```
 
 This changes `Cargo.lock`. A later `cargo update` moves `libc` forward again.
+
+## Bazel
+
+The image contains [Bazelisk](https://github.com/bazelbuild/bazelisk) 1.31.0 as `bazel`. It downloads the Bazel
+version named in the project's `.bazelversion` on first use and keeps it, together with the Bazel caches, in the
+`qnx-home` volume. The SDP environment (`QNX_HOST`, `QNX_TARGET`, `PATH` with `qcc`) is loaded for every `qnx.sh run`,
+so a QNX toolchain for Bazel can find the SDP:
+
+```sh
+qnx.sh run bazel build //... --config=qnx
+```
+
+`--config=qnx` stands for whatever the project defines. Bazel does not pass the environment on to build actions, so the
+project's `.bazelrc` must forward what its toolchain needs, for example `build --action_env=QNX_HOST
+--action_env=QNX_TARGET`, or use a toolchain that reads them in a repository rule.
+
+Bazel runs in a container without extra privileges, so its `linux-sandbox` may be unavailable. Bazel then falls back to
+a weaker sandbox, or `--spawn_strategy=local` can be set. Bazel's output base is under `/home/qnx/.cache/bazel`, keyed
+by the workspace path, so keep the path stable (set `QNX_WORKSPACE`, or always run from the same directory).
 
 ## Storage
 

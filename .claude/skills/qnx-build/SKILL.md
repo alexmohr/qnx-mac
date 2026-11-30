@@ -88,9 +88,23 @@ qnx.sh run cargo test --target aarch64-unknown-nto-qnx800 --no-run
 - Do not run `cargo run` or plain `cargo test` for a QNX target: the binaries cannot run in the container.
 - There is no `rustup`, so `rust-toolchain.toml` is ignored and `cargo +<version>` does not work. Tell the user if the
   project needs a specific Rust version.
-- Bazel is not installed.
 - If `libc` fails with `Unsupported arch`, its version is too new (0.2.187 to at least 0.2.191). The fix is
   `qnx.sh run cargo update -p libc --precise 0.2.186`. It changes `Cargo.lock`, so tell the user.
+
+## Bazel
+
+`bazel` is Bazelisk: it fetches the version from the project's `.bazelversion` on first use (needs network) and caches
+it in `/home/qnx`. The SDP environment is loaded, but Bazel does not forward it to actions.
+
+```sh
+qnx.sh run bazel build //... --config=qnx
+```
+
+- Use the config the project defines for QNX. If it has none, the project must set up a QNX toolchain itself, and its
+  `.bazelrc` must forward `QNX_HOST` and `QNX_TARGET` (`--action_env=QNX_HOST --action_env=QNX_TARGET`).
+- Run from the same directory every time (or set `QNX_WORKSPACE`): the Bazel output base is keyed by workspace path.
+- If the sandbox fails because the container is unprivileged, use `--spawn_strategy=local`. Do not add `--privileged`.
+- Do not use `bazel run` or `bazel test` for QNX targets: the binaries cannot run in the container.
 
 ## Output
 
